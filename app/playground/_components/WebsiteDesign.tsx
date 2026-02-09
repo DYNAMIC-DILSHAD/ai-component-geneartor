@@ -6,6 +6,7 @@ import { onSaveContext } from "@/context/OnSaveContext";
 import axios from "axios";
 import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useIframeEditor } from "@/hooks/useIframeEditor";
 
 type Props = {
   generatedCode: string;
@@ -60,93 +61,45 @@ export const HTML_CODE = `
 function WebsiteDesign({ generatedCode }: Props) {
   const [selectedScreenSize, setSelectedScreenSize] = useState("web");
   const [selectedElement, setSelectedElement] = useState<HTMLElement | null>();
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isCodeReady, setIsCodeReady] = useState(false);
+
   const { onSaveData, setOnSaveData } = useContext(onSaveContext);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const { projectId } = useParams();
   const params = useSearchParams();
   const frameId = params.get("frameId");
 
+  // Use the custom hook for iframe editing functionality
+  useIframeEditor({
+    iframeRef,
+    isEditMode,
+    onElementSelect: setSelectedElement,
+  });
+
+  // Check if code is ready - detect when streaming is complete
+  useEffect(() => {
+    if (generatedCode && generatedCode.trim().length > 0) {
+      setIsCodeReady(true);
+    } else {
+      setIsCodeReady(false);
+    }
+  }, [generatedCode]);
+
   // Initialize iframe shell once
   useEffect(() => {
-    if (!iframeRef.current) return;
+    if (!iframeRef.current || !isCodeReady) return;
     const doc = iframeRef.current.contentDocument;
     console.log("doc..............", doc);
     if (!doc) return;
     doc.open();
     doc.write(HTML_CODE);
     doc.close();
-
-    let hoverEl: HTMLElement | null = null;
-    let selectedEl: HTMLElement | null = null;
-
-    const handleMouseOver = (e: MouseEvent) => {
-      if (selectedEl) return;
-      const target = e.target as HTMLElement;
-      if (hoverEl && hoverEl !== target) {
-        hoverEl.style.outline = "";
-      }
-      hoverEl = target;
-      hoverEl.style.outline = "2px dotted blue";
-    };
-
-    const handleMouseOut = (e: MouseEvent) => {
-      if (selectedEl) return;
-      if (hoverEl) {
-        hoverEl.style.outline = "";
-        hoverEl = null;
-      }
-    };
-
-    const handleClick = (e: MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const target = e.target as HTMLElement;
-
-      if (selectedEl && selectedEl !== target) {
-        selectedEl.style.outline = "";
-        selectedEl.removeAttribute("contenteditable");
-      }
-
-      selectedEl = target;
-      selectedEl.style.outline = "2px solid red";
-      selectedEl.setAttribute("contenteditable", "true");
-      selectedEl.focus();
-      setSelectedElement(selectedEl);
-      console.log("Selected element:", selectedEl);
-    };
-
-    const handleBlur = () => {
-      if (selectedEl) {
-        console.log("Final edited element:", selectedEl.outerHTML);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && selectedEl) {
-        selectedEl.blur();
-        selectedEl.removeAttribute("contenteditable");
-        selectedEl.removeEventListener("blur", handleBlur);
-        selectedEl = null;
-      }
-    };
-
-    doc.body?.addEventListener("mouseover", handleMouseOver);
-    doc.body?.addEventListener("mouseout", handleMouseOut);
-    doc.body?.addEventListener("click", handleClick);
-    doc?.addEventListener("keydown", handleKeyDown);
-
-    // Cleanup on unmount
-    return () => {
-      doc.body?.removeEventListener("mouseover", handleMouseOver);
-      doc.body?.removeEventListener("mouseout", handleMouseOut);
-      doc.body?.removeEventListener("click", handleClick);
-      doc?.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
+  }, [isCodeReady, generatedCode]);
 
   // Update body only when code changes
   useEffect(() => {
-    if (!iframeRef.current) return;
+    if (!iframeRef.current || !isCodeReady) return;
     const doc = iframeRef.current.contentDocument;
     if (!doc) return;
 
@@ -157,7 +110,7 @@ function WebsiteDesign({ generatedCode }: Props) {
         .replaceAll("<!DOCTYPE html>", "")
         .replaceAll("<html>", "")
         .replaceAll("</html>", "") ?? "";
-  }, [generatedCode]);
+  }, [generatedCode, isCodeReady]);
 
   useEffect(() => {
     onSaveData && saveUpdatedCode();
@@ -171,7 +124,7 @@ function WebsiteDesign({ generatedCode }: Props) {
           iframeRef.current.contentWindow?.document;
         if (iframeDoc) {
           const cloneDoc = iframeDoc.documentElement.cloneNode(
-            true
+            true,
           ) as HTMLElement;
           // Remove ALL outlines
           const AllEles = cloneDoc.querySelectorAll<HTMLElement>("*");
@@ -194,33 +147,61 @@ function WebsiteDesign({ generatedCode }: Props) {
       } catch (error) {
         console.error(
           "Something went wrong during saving the updated code",
-          error
+          error,
         );
       }
     }
   };
 
+  const toggleEditMode = () => {
+    setIsEditMode(!isEditMode);
+    if (isEditMode) {
+      // Exiting edit mode - clear selection
+      setSelectedElement(null);
+    }
+  };
+
   return (
     <div className="flex w-full">
-      <div className="p-5 flex-1  h-[calc(100vh-64px)] flex flex-col justify-center items-center">
-        {" "}
-        <iframe
-          ref={iframeRef}
-          className={`${selectedScreenSize == "web" ? "w-full" : "w-130"} h-full overflow-auto no-scrollbar shadow `}
-          sandbox="allow-scripts allow-same-origin"
-        />
-        <WebPageTool
-          selectedScreenSize={selectedScreenSize}
-          setSelectedScreenSize={(v: string) => setSelectedScreenSize(v)}
-          generatedCode={generatedCode}
-        />
+      <div className="p-5 flex-1 h-[calc(100vh-64px)] flex flex-col justify-center items-center">
+        {/* Edit Code Button - Only show when code is ready */}
+        {isCodeReady && (
+          <button
+            onClick={toggleEditMode}
+            className={`mb-4 px-4 py-2 rounded ${
+              isEditMode
+                ? "bg-red-500 hover:bg-red-600 text-white"
+                : "bg-blue-500 hover:bg-blue-600 text-white"
+            }`}
+          >
+            {isEditMode ? "Exit Edit Mode" : "Edit Mode"}
+          </button>
+        )}
+
+        {isCodeReady ? (
+          <iframe
+            ref={iframeRef}
+            className={`${selectedScreenSize == "web" ? "w-full" : "w-130"} h-full overflow-auto no-scrollbar shadow ${
+              isEditMode ? "cursor-pointer" : ""
+            }`}
+            sandbox="allow-scripts allow-same-origin"
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center p-6 space-y-4">
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+            <p className="text-gray-600 text-sm">Generating your design...</p>
+          </div>
+        )}
+
+        {isCodeReady && (
+          <WebPageTool
+            selectedScreenSize={selectedScreenSize}
+            setSelectedScreenSize={(v: string) => setSelectedScreenSize(v)}
+            generatedCode={generatedCode}
+          />
+        )}
       </div>
-      {/* Setting Section  */}
-      {/* <ElementSettingSection
-        // @ts-ignore
-        selectedEl={selectedElement}
-        clearSelection={() => setSelectedElement(null)}
-      /> */}
+      {/* Setting Section */}
       {selectedElement?.tagName == "IMG" ? (
         // @ts-ignore
         <ImageSettingSection selectedEl={selectedElement} />

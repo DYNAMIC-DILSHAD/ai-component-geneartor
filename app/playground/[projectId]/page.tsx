@@ -216,7 +216,7 @@ function playground() {
 
   const getFrameIdDetails = async () => {
     const response = await axios.get(
-      "/api/frames?frameId=" + frameId + "&projectId=" + projectId
+      "/api/frames?frameId=" + frameId + "&projectId=" + projectId,
     );
     console.log("Frame details:", response.data);
     const designCode = response?.data.designCode;
