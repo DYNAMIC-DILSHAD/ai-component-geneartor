@@ -169,6 +169,7 @@ function playground() {
                     setGeneratedCode(codeContent);
                     console.log("Code block started");
                   } else if (isCode) {
+                    isCodeResponse = true;
                     if (textChunk.includes("```")) {
                       const endIndex = textChunk.indexOf("```");
                       codeContent += textChunk.slice(0, endIndex);
@@ -179,6 +180,7 @@ function playground() {
                     } else {
                       codeContent += textChunk;
                       setGeneratedCode(codeContent);
+                      isCodeResponse = true;
                     }
                   }
                 }

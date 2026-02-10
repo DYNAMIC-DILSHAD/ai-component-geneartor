@@ -128,7 +128,7 @@ function WebPageTool({
         </Button>
         <ViewCodeBlock code={finalCode}>
           <span className="cursor-pointer flex justify-center items-center gap-2 border p-[7px] px-3 rounded-md bg-black text-white text-[14px]">
-            View
+            Code
             <Code2Icon size={18} />
           </span>
         </ViewCodeBlock>

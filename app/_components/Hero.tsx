@@ -17,6 +17,7 @@ import React, { useContext, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { UserDetailsContext } from "@/context/UserDetailContext";
+import { cards, stats } from "@/constants/HeroConstant.js";
 
 const suggestions = [
   {
@@ -99,13 +100,16 @@ function Hero() {
   return (
     <div className="flex flex-col justify-center items-center text-center mt-20 px-4">
       {/* Hedaer & description */}
-      <h2 className="text-6xl font-bold">What should we design ?</h2>
+      <h2 className="text-6xl font-bold">
+        Generate Beautiful UI at the speed of thought
+      </h2>
       <p className="mt-4 text-xl text-gray-500">
-        Generate, Edit and Explore design with AI, Export code as well
+        Describe the component you need, and our AI will craft production-ready
+        React code styled with Tailwind CSS instantly.{" "}
       </p>
 
       {/* Input box */}
-      <div className="bg-gray-200 w-full max-w-2xl border p-5 mt-7 rounded-2xl ">
+      <div className="bg-gray-200 w-full max-w-3xl border p-5 mt-16 rounded-2xl ">
         <textarea
           className="w-full h-24 focus:outline-none focus:ring-0 resize-none"
           placeholder="Describe yourmcomponent design"
@@ -142,6 +146,51 @@ function Hero() {
           </Button>
         ))}
       </div>
+
+      {/* <!-- Features Section --> */}
+      <div className="max-w-6xl mx-auto my-20 px-4 sm:px-6 lg:px-8">
+        <div className="grid md:grid-cols-3 gap-8 space-y-8">
+          {cards.map((feature) => (
+            <div
+              key={feature.id}
+              className="bg-gray-100 rounded-2xl p-8 hover:shadow-lg h-full w-full"
+            >
+              <div
+                className={`w-14 h-14 bg-white rounded-xl flex items-center justify-center mb-4`}
+              >
+                <feature.icon />
+              </div>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">
+                {feature.title}
+              </h3>
+              <p className="text-gray-800/70">{feature.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <div className="bg-gray-100 hover:shadow-lg h-full w-full rounded-3xl p-12">
+          <div className="grid md:grid-cols-4 gap-8 text-center">
+            {stats.map((stat) => (
+              <div key={stat.id}>
+                <div className="text-5xl font-bold text-gray-800  mb-2">
+                  {stat.value}
+                </div>
+                <div className="text-gray-800 ">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <footer className="bg-gray-100 w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="text-center text-gray-800">
+            <p>
+              © 2024 AI Component Generator. Powered by Advanced AI Technology.
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
